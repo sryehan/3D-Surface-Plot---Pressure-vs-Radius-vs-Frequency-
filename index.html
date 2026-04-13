@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Figure 4: 3D Surface Plot - Pressure vs Radius vs Frequency</title>
+    <!-- Include Plotly CDN for interactive 3D plotting -->
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background-color: white;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+        #plot {
+            width: 100%;
+            height: 700px;
+            border-radius: 8px;
+        }
+        .info {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+        .info h3 {
+            margin-top: 0;
+            color: #007bff;
+        }
+        .info p {
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+        .math {
+            font-family: monospace;
+            background-color: #e9ecef;
+            padding: 10px;
+            border-radius: 5px;
+            overflow-x: auto;
+        }
+        .controls {
+            margin-top: 20px;
+            text-align: center;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            margin: 0 5px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Figure 4: 3D Surface Plot</h1>
+        <div class="subtitle">Pressure vs Radius vs Frequency</div>
+        
+        <div id="plot"></div>
+        
+        <div class="controls">
+            <button onclick="resetView()">Reset View</button>
+            <button onclick="rotateView()">Rotate View</button>
+        </div>
+        
+        <div class="info">
+            <h3>Mathematical Equation (Simulated Data)</h3>
+            <p>The simulated Pressure Ratio is generated using the following mathematical model:</p>
+            <div class="math">
+                P(R, F) = 0.1 + 0.5 × exp(-((R-2)²)/(2×1.5²)) × (0.8 + 0.2 × sin(2πF/2000))
+            </div>
+            <p><strong>Where:</strong></p>
+            <ul>
+                <li><strong>R</strong> = Window Radius (cm) &nbsp; [Range: 0 to 4 cm]</li>
+                <li><strong>F</strong> = Frequency (Hz) &nbsp; [Range: 0 to 4000 Hz]</li>
+                <li><strong>P</strong> = Pressure Ratio [IP/Ext] &nbsp; [Range: 0.1 to 0.6]</li>
+            </ul>
+            <p><strong>Axes:</strong><br>
+            X-axis: Window Radius (cm)<br>
+            Y-axis: Frequency (Hz)<br>
+            Z-axis: Pressure Ratio [IP/Ext]</p>
+            <p><strong>Colorbar Scale:</strong> Pressure Ratio (0.1 to 0.6)</p>
+            <p><em>Note: This is simulated data. Replace with your actual experimental data for publication.</em></p>
+        </div>
+    </div>
+
+    <script>
+        // Generate data for 3D surface plot
+        function generateData() {
+            // Create grid for radius (cm) and frequency (Hz)
+            const radius = Array.from({length: 50}, (_, i) => i * (4 / 49));  // 0 to 4 cm
+            const frequency = Array.from({length: 50}, (_, i) => i * (4000 / 49));  // 0 to 4000 Hz
+            
+            // Initialize 2D array for pressure ratio
+            const pressureRatio = Array(frequency.length).fill().map(() => Array(radius.length).fill(0));
+            
+            // Mathematical equation for simulated data
+            // P(R, F) = 0.1 + 0.5 * exp(-((R-2)^2)/(2*1.5^2)) * (0.8 + 0.2 * sin(2*pi*F/2000))
+            for (let i = 0; i < frequency.length; i++) {
+                const F = frequency[i];
+                for (let j = 0; j < radius.length; j++) {
+                    const R = radius[j];
+                    
+                    // Gaussian peak centered at R=2
+                    const gaussian = Math.exp(-Math.pow(R - 2, 2) / (2 * Math.pow(1.5, 2)));
+                    
+                    // Oscillatory component along frequency
+                    const oscillation = 0.8 + 0.2 * Math.sin(2 * Math.PI * F / 2000);
+                    
+                    // Pressure ratio calculation
+                    let P = 0.1 + 0.5 * gaussian * oscillation;
+                    
+                    // Clip to range [0.1, 0.6]
+                    P = Math.min(0.6, Math.max(0.1, P));
+                    
+                    pressureRatio[i][j] = P;
+                }
+            }
+            
+            return {radius, frequency, pressureRatio};
+        }
+        
+        // Create the 3D surface plot
+        function createPlot() {
+            const {radius, frequency, pressureRatio} = generateData();
+            
+            // Create trace for surface plot
+            const trace = {
+                x: radius,
+                y: frequency,
+                z: pressureRatio,
+                type: 'surface',
+                colorscale: 'Plasma',
+                colorbar: {
+                    title: {
+                        text: 'Pressure Ratio [IP/Ext]',
+                        font: {size: 12, weight: 'bold'}
+                    },
+                    tickvals: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+                    ticktext: ['0.1', '0.2', '0.3', '0.4', '0.5', '0.6']
+                },
+                contours: {
+                    z: {
+                        show: true,
+                        usecolormap: true,
+                        highlightcolor: "limegreen",
+                        project: {z: true}
+                    }
+                },
+                lighting: {
+                    ambient: 0.6,
+                    diffuse: 0.8,
+                    specular: 0.5,
+                    roughness: 0.5
+                },
+                lightposition: {
+                    x: 100,
+                    y: 100,
+                    z: 100
+                }
+            };
+            
+            // Layout configuration
+            const layout = {
+                title: {
+                    text: 'Figure 4: 3D Surface Plot - Pressure vs Radius vs Frequency',
+                    font: {size: 16, weight: 'bold'},
+                    x: 0.5
+                },
+                scene: {
+                    xaxis: {
+                        title: {
+                            text: 'Window Radius (cm)',
+                            font: {size: 12, weight: 'bold'}
+                        },
+                        range: [0, 4],
+                        tickvals: [0, 1, 2, 3, 4],
+                        gridcolor: 'lightgray',
+                        gridwidth: 1,
+                        zerolinecolor: 'gray'
+                    },
+                    yaxis: {
+                        title: {
+                            text: 'Frequency (Hz)',
+                            font: {size: 12, weight: 'bold'}
+                        },
+                        range: [0, 4000],
+                        tickvals: [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000],
+                        gridcolor: 'lightgray',
+                        gridwidth: 1,
+                        zerolinecolor: 'gray'
+                    },
+                    zaxis: {
+                        title: {
+                            text: 'Pressure Ratio [IP/Ext]',
+                            font: {size: 12, weight: 'bold'}
+                        },
+                        range: [0.1, 0.6],
+                        tickvals: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6],
+                        gridcolor: 'lightgray',
+                        gridwidth: 1,
+                        zerolinecolor: 'gray'
+                    },
+                    camera: {
+                        eye: {x: 1.5, y: 1.5, z: 1.2},
+                        center: {x: 0, y: 0, z: 0}
+                    },
+                    aspectratio: {x: 1, y: 1, z: 0.6},
+                    bgcolor: 'white'
+                },
+                autosize: true,
+                margin: {l: 0, r: 0, t: 50, b: 0},
+                paper_bgcolor: 'white',
+                plot_bgcolor: 'white'
+            };
+            
+            // Plot the figure
+            Plotly.newPlot('plot', [trace], layout, {responsive: true});
+        }
+        
+        // Reset view to default camera position
+        function resetView() {
+            const update = {
+                'scene.camera': {eye: {x: 1.5, y: 1.5, z: 1.2}, center: {x: 0, y: 0, z: 0}}
+            };
+            Plotly.relayout('plot', update);
+        }
+        
+        // Rotate view to different angle
+        let rotated = false;
+        function rotateView() {
+            if (!rotated) {
+                const update = {
+                    'scene.camera': {eye: {x: 0.5, y: 1.8, z: 1.5}, center: {x: 0, y: 0, z: 0}}
+                };
+                Plotly.relayout('plot', update);
+                rotated = true;
+            } else {
+                resetView();
+                rotated = false;
+            }
+        }
+        
+        // Create plot when page loads
+        window.addEventListener('load', createPlot);
+    </script>
+</body>
+</html>
